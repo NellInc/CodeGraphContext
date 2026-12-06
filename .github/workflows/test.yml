@@ -6,12 +6,17 @@ on:
       - main
   pull_request:
   schedule:
-    - cron: "30 18 * * *"
-  workflow_dispatch:  
+    - cron: "30 18 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: cgc-test-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
@@ -22,11 +27,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          enable-cache: true
+
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install build
-          pip install .[dev]
+        run: uv pip install --system build '.[dev]'
 
       - name: Build package
         run: python -m build
